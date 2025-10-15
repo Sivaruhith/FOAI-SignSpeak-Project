@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign2Speak Chatbot</title>
+<style>
+  body {
+    font-family: 'Arial', sans-serif;
+    background: #f5f6fa;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+  }
+
+  .chat-container {
+    width: 100%;
+    max-width: 500px;
+    height: 80vh;
+    background: #fff;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .chat-header {
+    padding: 15px;
+    background: #4e73df;
+    color: #fff;
+    font-size: 1.2rem;
+    font-weight: bold;
+  }
+
+  .chat-messages {
+    flex: 1;
+    padding: 15px;
+    overflow-y: auto;
+    background: #f1f3f6;
+  }
+
+  .message {
+    margin-bottom: 15px;
+    display: flex;
+  }
+
+  .message.user {
+    justify-content: flex-end;
+  }
+
+  .message.bot {
+    justify-content: flex-start;
+  }
+
+  .bubble {
+    max-width: 70%;
+    padding: 10px 15px;
+    border-radius: 20px;
+    line-height: 1.4;
+    position: relative;
+    word-wrap: break-word;
+  }
+
+  .message.user .bubble {
+    background: #4e73df;
+    color: #fff;
+    border-bottom-right-radius: 0;
+  }
+
+  .message.bot .bubble {
+    background: #e2e6ea;
+    color: #333;
+    border-bottom-left-radius: 0;
+  }
+
+  .chat-input {
+    display: flex;
+    border-top: 1px solid #ddd;
+    padding: 10px;
+    background: #fff;
+  }
+
+  .chat-input input {
+    flex: 1;
+    padding: 10px 15px;
+    border: 1px solid #ccc;
+    border-radius: 20px;
+    outline: none;
+  }
+
+  .chat-input button {
+    margin-left: 10px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 20px;
+    background: #4e73df;
+    color: #fff;
+    cursor: pointer;
+    font-weight: bold;
+  }
+
+  .chat-input button:hover {
+    background: #2e59d9;
+  }
+</style>
+</head>
+<body>
+
+<div class="chat-container">
+  <div class="chat-header">Sign2Speak Chatbot 🤖</div>
+  <div class="chat-messages" id="chatMessages"></div>
+  <div class="chat-input">
+    <input type="text" id="msg" placeholder="Type your message..." />
+    <button id="send">Send</button>
+  </div>
+</div>
+
+<script>
+  const chatMessages = document.getElementById('chatMessages');
+  const msgInput = document.getElementById('msg');
+
+  function addMessage(text, sender='bot') {
+    const msgDiv = document.createElement('div');
+    msgDiv.classList.add('message', sender);
+
+    const bubbleDiv = document.createElement('div');
+    bubbleDiv.classList.add('bubble');
+    bubbleDiv.textContent = text;
+
+    msgDiv.appendChild(bubbleDiv);
+    chatMessages.appendChild(msgDiv);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  async function sendMessage() {
+    const msg = msgInput.value.trim();
+    if (!msg) return;
+
+    addMessage(msg, 'user');
+    msgInput.value = '';
+
+    addMessage('Typing...', 'bot');
+
+    try {
+      const res = await fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msg })
+      });
+      const data = await res.json();
+
+      chatMessages.removeChild(chatMessages.lastChild);
+
+      if (data.error) {
+        addMessage('Error: ' + data.error, 'bot');
+      } else {
+        addMessage(data.answer, 'bot');
+      }
+    } catch (err) {
+      chatMessages.removeChild(chatMessages.lastChild);
+      addMessage('Error connecting to server.', 'bot');
+    }
+  }
+
+  document.getElementById('send').addEventListener('click', sendMessage);
+  msgInput.addEventListener('keypress', e => {
+    if (e.key === 'Enter') sendMessage();
+  });
+</script>
+
+</body>
+</html>
